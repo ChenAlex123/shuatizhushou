@@ -2,9 +2,14 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f3f8fd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="刷题助手">
+  <meta name="format-detection" content="telephone=no">
   <title>刷题助手 · 本地题库</title>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <script>
@@ -58,15 +63,20 @@
   --radius: 16px;
   --radius-lg: 22px;
   --topbar-h: 68px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   --font: "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans SC", system-ui, -apple-system, sans-serif;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--text);
   background:
     radial-gradient(circle at 8% -10%, rgba(159, 204, 240, 0.30), transparent 32rem),
@@ -78,6 +88,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
+button, a, label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 button { cursor: pointer; }
 a { color: var(--primary-strong); text-decoration: none; }
 h1, h2, h3, h4, p { margin: 0; }
@@ -91,7 +102,8 @@ ul, ol { margin: 0; padding: 0; }
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 60;
-  height: var(--topbar-h);
+  height: calc(var(--topbar-h) + var(--safe-top));
+  padding-top: var(--safe-top);
   background: rgba(255, 255, 255, 0.90);
   border-bottom: 1px solid rgba(207, 224, 238, 0.85);
   backdrop-filter: blur(16px);
@@ -101,6 +113,8 @@ ul, ol { margin: 0; padding: 0; }
   width: min(1220px, calc(100% - 40px));
   height: 100%;
   margin: 0 auto;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   display: flex;
   align-items: center;
   gap: 28px;
@@ -177,8 +191,9 @@ ul, ol { margin: 0; padding: 0; }
 .app-main {
   width: min(1220px, calc(100% - 40px));
   margin: 0 auto;
-  padding: calc(var(--topbar-h) + 34px) 0 64px;
+  padding: calc(var(--topbar-h) + var(--safe-top) + 34px) var(--safe-right) calc(64px + var(--safe-bottom)) var(--safe-left);
   min-height: 100vh;
+  min-height: 100dvh;
 }
 .page { animation: pageIn .32s ease both; }
 @keyframes pageIn {
@@ -484,6 +499,7 @@ ul, ol { margin: 0; padding: 0; }
 .drop-zone h3 { font-size: 16px; color: #2e4b66; }
 .drop-zone p { margin: 4px auto 14px; color: var(--muted); font-size: 12.5px; max-width: 370px; }
 .drop-tip { margin-top: 11px; font-size: 11.5px; color: #95a6b6; }
+.drop-tip-touch { display: none; }
 .file-meta { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center; }
 .helper-card { background: rgba(255,255,255,.82); overflow: hidden; }
 .helper-card details { border: 0; }
@@ -916,7 +932,7 @@ ul, ol { margin: 0; padding: 0; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: max(24px, calc(var(--safe-top) + 12px)) max(24px, calc(var(--safe-right) + 12px)) max(24px, calc(var(--safe-bottom) + 12px)) max(24px, calc(var(--safe-left) + 12px));
   background: rgba(31, 53, 74, 0.34);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
@@ -926,6 +942,7 @@ ul, ol { margin: 0; padding: 0; }
 .modal {
   width: min(520px, 100%);
   max-height: min(84vh, 900px);
+  max-height: min(84dvh, 900px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px));
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -944,7 +961,7 @@ ul, ol { margin: 0; padding: 0; }
 .modal-head p { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
 .modal-close { flex: 0 0 auto; width: 31px; height: 31px; border: 0; border-radius: 8px; background: #f3f7fa; color: #7e93a5; font-size: 17px; display: grid; place-items: center; transition: .18s; }
 .modal-close:hover { background: #eaf1f7; color: #536c82; }
-.modal-body { padding: 17px 24px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.modal-body { padding: 17px 24px 20px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 9px; padding: 15px 24px 19px; border-top: 1px solid #edf3f8; background: #fcfdff; flex-wrap: wrap; }
 .modal-foot .spacer { flex: 1; }
 .modal-message { color: #5d7388; font-size: 13.5px; line-height: 1.8; white-space: pre-line; }
@@ -1032,7 +1049,17 @@ ul, ol { margin: 0; padding: 0; }
 .import-file-row .fstat .bad { color: var(--red); font-weight: 700; }
 
 /* toast */
-.toast-layer { position: fixed; z-index: 160; right: 22px; bottom: 22px; display: flex; flex-direction: column; gap: 9px; pointer-events: none; max-width: min(380px, calc(100vw - 32px)); }
+.toast-layer {
+  position: fixed;
+  z-index: 160;
+  right: calc(22px + var(--safe-right));
+  bottom: calc(22px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  pointer-events: none;
+  max-width: min(380px, calc(100vw - 32px - var(--safe-left) - var(--safe-right)));
+}
 .toast {
   display: flex;
   align-items: flex-start;
@@ -1101,7 +1128,7 @@ ul, ol { margin: 0; padding: 0; }
   .main-nav::-webkit-scrollbar { display: none; }
   .nav-btn { padding: 7px 8px; font-size: 12.5px; white-space: nowrap; }
   .nav-btn.active::after { bottom: -10px; }
-  .app-main { width: calc(100% - 24px); padding-top: calc(var(--topbar-h) + 24px); }
+  .app-main { width: calc(100% - 24px); padding-top: calc(var(--topbar-h) + var(--safe-top) + 24px); }
   .page-head { align-items: flex-start; flex-direction: column; gap: 13px; }
   .hero { padding: 23px 22px; }
   .hero-inner { align-items: flex-start; flex-direction: column; gap: 18px; }
@@ -1118,8 +1145,11 @@ ul, ol { margin: 0; padding: 0; }
   .history-card { align-items: flex-start; flex-wrap: wrap; }
   .history-kpis { width: 100%; justify-content: flex-start; padding-left: 80px; text-align: left; }
   .history-chevron { display: none; }
-  .modal-overlay { padding: 12px; }
-  .modal { max-height: 90vh; }
+  .modal-overlay { padding: max(12px, calc(var(--safe-top) + 8px)) max(12px, calc(var(--safe-right) + 8px)) max(12px, calc(var(--safe-bottom) + 8px)) max(12px, calc(var(--safe-left) + 8px)); }
+  .modal {
+    max-height: 90vh;
+    max-height: min(90dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px));
+  }
 }
 @media (max-width: 560px) {
   body { font-size: 14px; }
@@ -1142,7 +1172,7 @@ ul, ol { margin: 0; padding: 0; }
   .bank-table th:nth-child(3), .bank-table td:nth-child(3) { display: none; }
   .search-bar { flex-direction: column; }
   .modal-head, .modal-body, .modal-foot { padding-left: 18px; padding-right: 18px; }
-  .toast-layer { right: 12px; bottom: 12px; }
+  .toast-layer { right: calc(12px + var(--safe-right)); bottom: calc(12px + var(--safe-bottom)); }
 }
 @media (max-width: 700px) {
   .bank-table { min-width: 0; table-layout: fixed; }
@@ -1155,6 +1185,30 @@ ul, ol { margin: 0; padding: 0; }
   .bank-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
   .bank-actions .btn { width: 100%; padding-left: 3px; padding-right: 3px; }
 }
+/* iPhone / iPad：避免 Safari 聚焦输入框时自动放大，并保证触控尺寸 */
+@supports (-webkit-touch-callout: none) {
+  .input, .select, .textarea, .bank-viewer-jump { font-size: 16px; }
+  .filter-item .select, .filter-item .input { font-size: 16px; min-height: 44px; }
+  .prompt-box .textarea { font-size: 16px; }
+  .input, .select, .textarea { min-height: 44px; }
+  .bank-viewer-jump { width: 52px; min-height: 44px; }
+}
+@media (pointer: coarse) {
+  .input, .select, .textarea, .bank-viewer-jump { font-size: 16px; }
+  .filter-item .select, .filter-item .input { font-size: 16px; min-height: 44px; }
+  .input, .select, .textarea { min-height: 44px; }
+  .bank-viewer-jump { width: 52px; min-height: 44px; }
+  .btn, .btn-sm { min-height: 44px; }
+  .btn-sm { padding-top: 7px; padding-bottom: 7px; }
+  .icon-btn, .modal-close { width: 44px; height: 44px; }
+  .nav-btn { min-height: 44px; }
+  .nav-btn.active::after { bottom: -5px; }
+  .bank-name, .fav-btn, .result-tab, .bank-viewer-jump { min-height: 44px; }
+  .bank-actions .btn { min-height: 44px; }
+  .bank-table input[type="checkbox"] { width: 20px; height: 20px; }
+}
+.is-ios .drop-tip-desktop { display: none; }
+.is-ios .drop-tip-touch { display: inline; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
@@ -1419,6 +1473,12 @@ ul, ol { margin: 0; padding: 0; }
 
   function isPlainObject(value) {
     return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function isIosDevice() {
+    const ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   }
 
   function normalizeIsoTimestamp(value, fallback) {
@@ -2377,6 +2437,12 @@ ul, ol { margin: 0; padding: 0; }
     });
 
     window.addEventListener('focus', handleWrongRecycleExpiryCheck);
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) handleWrongRecycleExpiryCheck();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) handleWrongRecycleExpiryCheck();
+    });
 
     window.addEventListener('beforeunload', function (e) {
       if (!ui.practice || ui.practice.result) return;
@@ -2634,6 +2700,13 @@ ul, ol { margin: 0; padding: 0; }
   }
 
   function init() {
+    if (isIosDevice()) document.documentElement.classList.add('is-ios');
+    // 尽量申请持久化存储，降低 iOS 因存储压力回收站点数据的概率。
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        navigator.storage.persist().catch(function () {});
+      }
+    } catch (err) { /* 浏览器不支持时忽略 */ }
     loadState();
     purgeExpiredWrongRecycle();
     bindEvents();
@@ -2845,7 +2918,7 @@ ul, ol { margin: 0; padding: 0; }
             '<h3>批量导入 Word 题库</h3>' +
             '<p>支持一次选择多个 .docx 文件，文件名将作为初始题库名称。题目格式会自动按规范解析。</p>' +
             '<button type="button" class="btn btn-soft" data-action="choose-docx">选择 .docx 文件</button>' +
-            '<div class="drop-tip">也可以将文件直接拖拽到这里 · 仅支持 .docx</div>' +
+            '<div class="drop-tip"><span class="drop-tip-desktop">也可以将文件直接拖拽到这里 · </span><span class="drop-tip-touch">点击上方按钮从「文件」中选择 · </span>仅支持 .docx</div>' +
             '<input type="file" id="docxInput" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>' +
           '</div>' +
           '<div class="file-meta">导入 500–1000 道题也无需分批；解析完成后会提示成功与失败数量。</div>' +
@@ -3216,7 +3289,11 @@ ul, ol { margin: 0; padding: 0; }
       const blob = await Packer.toBlob(document);
       const filename = '题库_' + safeFilenamePart(bank.name) + '_' + bank.questions.length + '题_' +
         now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + pad2(now.getHours()) + pad2(now.getMinutes()) + '.docx';
-      downloadBlob(blob, filename);
+      const delivery = await downloadBlob(blob, filename);
+      if (delivery === 'cancelled') {
+        toast('已取消导出', 'info');
+        return;
+      }
       toast('已下载「' + bank.name + '」Word 题库，共 ' + bank.questions.length + ' 道题', 'success', 3400);
     } catch (err) {
       console.error(err);
@@ -4913,7 +4990,11 @@ ul, ol { margin: 0; padding: 0; }
       const blob = await Packer.toBlob(document);
       const now = new Date();
       const filename = '错题导出_' + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + pad2(now.getHours()) + pad2(now.getMinutes()) + '.docx';
-      downloadBlob(blob, filename);
+      const delivery = await downloadBlob(blob, filename);
+      if (delivery === 'cancelled') {
+        toast('已取消导出', 'info');
+        return;
+      }
       toast('已导出 ' + records.length + ' 道错题', 'success');
     } catch (err) {
       console.error(err);
@@ -4923,7 +5004,28 @@ ul, ol { margin: 0; padding: 0; }
     }
   }
 
-  function downloadBlob(blob, filename) {
+  async function downloadBlob(blob, filename) {
+    // iPhone/iPad 上优先调用系统分享面板，用户可“存储到文件”或发送到其他 App。
+    // Windows 和桌面浏览器继续使用普通下载，不改变原有体验。
+    if (isIosDevice() && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File !== 'undefined') {
+      try {
+        const file = new File([blob], filename, {
+          type: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: filename });
+            return 'shared';
+          } catch (err) {
+            if (err && err.name === 'AbortError') return 'cancelled';
+            // 分享失败时继续走普通下载兜底。
+          }
+        }
+      } catch (err) {
+        // 某些 iOS 版本不支持 File 或 canShare，继续走普通下载兜底。
+      }
+    }
+
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -4932,7 +5034,9 @@ ul, ol { margin: 0; padding: 0; }
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    // iOS 的预览/分享可能晚于点击读取 Blob，给它更长的保留时间。
+    setTimeout(function () { URL.revokeObjectURL(url); }, isIosDevice() ? 10000 : 1500);
+    return 'downloaded';
   }
 
   /* ----------------------------- 练习历史 ----------------------------- */
