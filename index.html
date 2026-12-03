@@ -2695,7 +2695,11 @@ ul, ol { margin: 0; padding: 0; }
   function resumeAutoIfNeeded(session) {
     if (!session || session !== ui.practice || session.result || session.mode !== 'answer') return;
     const ans = session.answers[session.index];
-    if (ans && ans.submitted) scheduleAutoNext(session, session.index);
+    if (!ans || !ans.submitted) return;
+    const item = session.questions[session.index];
+    const q = item && (item.q || getQuestion(item.bankId, item.questionId));
+    if (!q || getQuestionType(q) === 'single') return;
+    scheduleAutoNext(session, session.index);
   }
 
   function updateAutoNextLabels() {
@@ -2714,7 +2718,7 @@ ul, ol { margin: 0; padding: 0; }
       width: '',
       body:
         '<div class="switch-row">' +
-          '<div class="switch-copy"><strong>提交答案后自动跳转下一题</strong><span>开启后，提交答案并展示解析 1 秒，自动进入下一题。</span></div>' +
+          '<div class="switch-copy"><strong>提交答案后自动跳转下一题</strong><span>开启后，多选题提交并展示解析 1 秒，自动进入下一题；单选题自动提交时不会跳题。</span></div>' +
           '<label class="switch"><input type="checkbox" id="settingAutoNext" ' + (state.appSettings.autoNext ? 'checked' : '') + '><span class="switch-track"></span></label>' +
         '</div>' +
         '<div class="modal-note">所有题库、错题、收藏和练习记录仅保存在本机浏览器 localStorage 中，不会上传到任何服务器。</div>',
@@ -2726,7 +2730,7 @@ ul, ol { margin: 0; padding: 0; }
       state.appSettings.autoNext = input.checked;
       saveKeys(['appSettings']);
       updateAutoNextLabels();
-      toast(input.checked ? '已开启：提交后 1 秒自动跳题' : '已关闭自动跳题', 'success');
+      toast(input.checked ? '已开启：多选题提交后 1 秒自动跳题' : '已关闭自动跳题', 'success');
     });
   }
 
@@ -5021,11 +5025,11 @@ ul, ol { margin: 0; padding: 0; }
 
     let footer = '<div class="runner-footer">' +
       '<button type="button" class="btn btn-ghost" data-action="prev-question" ' + (index === 0 ? 'disabled' : '') + '>← 上一题</button>';
-    if (!isRecite && !ans.submitted) {
+    if (!isRecite && !ans.submitted && qType === 'multi') {
       footer += '<button type="button" class="btn btn-primary" data-action="submit-answer">提交答案</button>';
     }
     footer += '<span class="spacer"></span>';
-    if (ans.submitted && state.appSettings.autoNext && index < total - 1) {
+    if (ans.submitted && state.appSettings.autoNext && qType === 'multi' && index < total - 1) {
       footer += '<span class="auto-hint">已开启自动跳题，1 秒后进入下一题</span>';
     } else if (!isRecite && ans.submitted) {
       footer += '<span class="submit-state">已提交 · ' + (ans.isCorrect ? '正确' : '错误') + '</span>';
@@ -5073,7 +5077,7 @@ ul, ol { margin: 0; padding: 0; }
         '</div>' +
         '<h1 class="question-stem"><span class="question-no">' + (index + 1) + '.</span>' + esc(q.stem).replace(/\n/g, '<br>') + '</h1>' +
         '<div class="options-list">' + optionsHtml + '</div>' +
-        (!reveal ? '<div class="option-hint">' + (qType === 'multi' ? '多选题：请选择所有正确选项后提交。' : '单选题：请选择一个答案后提交。') + '</div>' : '') +
+        (!reveal ? '<div class="option-hint">' + (qType === 'multi' ? '多选题：请选择所有正确选项后提交。' : '单选题：选择答案后自动提交，不会自动跳题。') + '</div>' : '') +
         feedbackHtml +
         (reveal ? '<div class="explanation"><div class="explanation-title">解析</div><div class="explanation-body ' + (q.explanation ? '' : 'empty') + '">' + esc(q.explanation || '暂无解析') + '</div></div>' : '') +
         footer +
@@ -5100,10 +5104,15 @@ ul, ol { margin: 0; padding: 0; }
       const mark = label.querySelector('.option-mark');
       if (mark) mark.textContent = field && field.checked ? '●' : '';
     });
+    if (qType !== 'multi') {
+      submitCurrentAnswer({ skipAutoNext: true });
+      return;
+    }
     persistSessionProgress(session);
   }
 
-  function submitCurrentAnswer() {
+  function submitCurrentAnswer(options) {
+    const opts = options || {};
     const session = ui.practice;
     if (!session || session.result || session.mode === 'recite') return;
     const ans = session.answers[session.index];
@@ -5130,7 +5139,7 @@ ul, ol { margin: 0; padding: 0; }
     persistSessionProgress(session);
 
     renderPage({ keepScroll: true });
-    scheduleAutoNext(session, session.index);
+    if (!opts.skipAutoNext && getQuestionType(q) !== 'single') scheduleAutoNext(session, session.index);
   }
 
   function scheduleAutoNext(session, index) {
