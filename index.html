@@ -1052,6 +1052,54 @@ ul, ol { margin: 0; padding: 0; }
 .result-fav { margin-left: auto; }
 
 /* ---------- 错题本 ---------- */
+.history-redo-card {
+  margin-bottom: 17px;
+  padding: 19px 21px;
+  border-color: #cfe3f4;
+  background: linear-gradient(135deg, #fbfdff 0%, #f4faff 100%);
+}
+.redo-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.redo-card-copy { min-width: 0; }
+.redo-card-copy h2 { margin-top: 3px; color: #2f4e69; font-size: 18px; }
+.redo-card-copy p { margin-top: 3px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.redo-tabs { flex: 0 0 auto; display: inline-flex; gap: 3px; padding: 3px; border: 1px solid #d9e9f6; border-radius: 10px; background: #eef7fe; }
+.redo-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #6f879b;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: .16s;
+}
+.redo-tab:hover { color: var(--primary-strong); }
+.redo-tab.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 5px rgba(57, 101, 139, .12); }
+.redo-tab span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #e5f1fc;
+  color: #5b85aa;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.redo-tab.active span { background: var(--primary-soft); color: var(--primary-dark); }
+.redo-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-top: 14px; }
+.redo-select-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.redo-select-field > span { color: #738a9e; font-size: 11.5px; font-weight: 700; }
+.redo-select-field .select { width: 100%; min-height: 44px; font-size: 12.5px; }
+.redo-controls .btn { white-space: nowrap; }
+.redo-note { margin-top: 8px; color: #8a9dae; font-size: 11.5px; line-height: 1.6; }
 .filter-card { padding: 19px 21px; margin-bottom: 17px; }
 .filter-grid { display: grid; grid-template-columns: repeat(3, minmax(92px, 1fr)) minmax(140px, 1.2fr) minmax(90px, .8fr) minmax(90px, .8fr); gap: 10px; align-items: end; }
 .filter-item { display: flex; flex-direction: column; gap: 5px; }
@@ -1340,6 +1388,10 @@ ul, ol { margin: 0; padding: 0; }
   .resume-actions { width: 100%; padding-left: 62px; }
   .resume-actions .btn { flex: 1 1 auto; }
   .records-grid { grid-template-columns: 1fr; }
+  .redo-card-head { flex-direction: column; gap: 11px; }
+  .redo-tabs { align-self: flex-start; }
+  .redo-controls { grid-template-columns: 1fr; }
+  .redo-controls .btn { width: 100%; }
   .filter-grid { grid-template-columns: repeat(3, 1fr); }
   .filter-item.bank-filter { grid-column: span 3; }
   .wrong-options { grid-template-columns: 1fr; }
@@ -1379,6 +1431,8 @@ ul, ol { margin: 0; padding: 0; }
   .records-head { align-items: flex-start; }
   .record-stats { grid-template-columns: 1fr 1fr; }
   .record-stat:last-child { grid-column: 1 / -1; }
+  .redo-tabs { display: flex; width: 100%; }
+  .redo-tab { flex: 1 1 0; justify-content: center; }
   .picker-toolbar { grid-template-columns: 1fr; }
   .picker-list { max-height: 46vh; }
   .bank-table th:nth-child(3), .bank-table td:nth-child(3) { display: none; }
@@ -1418,6 +1472,7 @@ ul, ol { margin: 0; padding: 0; }
   .bank-name, .fav-btn, .result-tab, .bank-viewer-jump { min-height: 44px; }
   .bank-actions .btn { min-height: 44px; }
   .record-tool { min-width: 44px; min-height: 44px; padding: 8px 8px; }
+  .redo-tab { min-height: 44px; }
   .picker-item { min-height: 44px; }
   .bank-table input[type="checkbox"] { width: 20px; height: 20px; }
 }
@@ -1542,7 +1597,7 @@ ul, ol { margin: 0; padding: 0; }
   const BANK_VIEW_PAGE_SIZE = 10;
   const WRONG_RECYCLE_TTL_MS = 24 * 60 * 60 * 1000;
   const WRONG_RECYCLE_CHECK_MS = 60 * 1000;
-  const ACTIVE_PRACTICE_SOURCES = ['normal', 'resultWrong', 'resultFavorite', 'history', 'historyWrong', 'custom'];
+  const ACTIVE_PRACTICE_SOURCES = ['normal', 'resultWrong', 'resultFavorite', 'history', 'historyWrong', 'historyFavorite', 'custom'];
 
   /* ----------------------------- 状态 ----------------------------- */
   const state = {
@@ -1587,6 +1642,10 @@ ul, ol { margin: 0; padding: 0; }
       minCount: '',
       maxCount: ''
     },
+    reviewSource: {
+      tab: 'wrong',
+      historyId: ''
+    },
     wrongPage: 1,
     historyPage: 1
   };
@@ -1627,6 +1686,12 @@ ul, ol { margin: 0; padding: 0; }
     const d = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(d.getTime())) return '—';
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function formatShortDateTime(value) {
+    const d = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(d.getTime())) return '—';
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
   function formatDuration(seconds) {
@@ -2910,6 +2975,14 @@ ul, ol { margin: 0; padding: 0; }
       case 'start-wrong-review':
         await startWrongReview();
         break;
+      case 'wrong-source-tab':
+        ui.reviewSource.tab = el.getAttribute('data-tab') === 'favorite' ? 'favorite' : 'wrong';
+        ui.reviewSource.historyId = '';
+        renderPage({ keepScroll: true });
+        break;
+      case 'redo-history-source':
+        await redoSelectedHistorySource();
+        break;
       case 'cut-wrong':
         await cutWrongQuestion(el.getAttribute('data-bank'), el.getAttribute('data-q'));
         break;
@@ -3025,6 +3098,11 @@ ul, ol { margin: 0; padding: 0; }
     if (target.matches('[data-mode]')) {
       ui.config.mode = target.value;
       updateConfigSummary();
+      return;
+    }
+
+    if (target.id === 'wrongReviewHistorySelect') {
+      ui.reviewSource.historyId = target.value;
       return;
     }
 
@@ -5281,7 +5359,7 @@ ul, ol { margin: 0; padding: 0; }
       }
     }
     clearAutoTimer(session);
-    const destination = session.source === 'wrongReview' ? 'wrong' : 'practice';
+    const destination = session.source === 'wrongReview' || session.returnPage === 'wrong' ? 'wrong' : 'practice';
     if (!session.result) persistSessionProgress(session);
     ui.practice = null;
     ui.page = destination;
@@ -5541,6 +5619,87 @@ ul, ol { margin: 0; padding: 0; }
     return Math.max(1, Math.ceil(getFilteredWrongRecords().length / WRONG_PAGE_SIZE));
   }
 
+  function getHistorySourceEntries(history, mode) {
+    const entries = [];
+    (history && Array.isArray(history.details) ? history.details : []).forEach(function (detail) {
+      if (!detail || !detail.bankId || !detail.questionId) return;
+      if (mode === 'wrong' && detail.isCorrect) return;
+      if (mode === 'favorite' && !isFavorite(detail.bankId, detail.questionId)) return;
+      const q = getQuestion(detail.bankId, detail.questionId);
+      if (!q) return;
+      entries.push({
+        bankId: detail.bankId,
+        bankName: detail.bankName || getReferenceBankName(detail.bankId, q.id, ''),
+        questionId: q.id,
+        q: q
+      });
+    });
+    return entries;
+  }
+
+  function getHistorySourceSessions() {
+    return getSortedHistory().map(function (history) {
+      return {
+        history: history,
+        wrongEntries: getHistorySourceEntries(history, 'wrong'),
+        favoriteEntries: getHistorySourceEntries(history, 'favorite')
+      };
+    }).filter(function (item) {
+      return item.wrongEntries.length || item.favoriteEntries.length;
+    });
+  }
+
+  function renderHistorySourceRedoCard() {
+    const sessions = getHistorySourceSessions();
+    if (!sessions.length) return '';
+    const tab = ui.reviewSource.tab === 'favorite' ? 'favorite' : 'wrong';
+    const wrongSessions = sessions.filter(function (item) { return item.wrongEntries.length; });
+    const favoriteSessions = sessions.filter(function (item) { return item.favoriteEntries.length; });
+    const activeSessions = tab === 'favorite' ? favoriteSessions : wrongSessions;
+    let selectedId = ui.reviewSource.historyId;
+    if (!activeSessions.some(function (item) { return item.history.id === selectedId; })) {
+      selectedId = activeSessions.length ? activeSessions[0].history.id : '';
+    }
+    ui.reviewSource.historyId = selectedId;
+
+    const options = activeSessions.length
+      ? activeSessions.map(function (item) {
+          const history = item.history;
+          const entries = tab === 'favorite' ? item.favoriteEntries : item.wrongEntries;
+          const kindLabel = history.kind === 'wrongReview' ? '错题重做' : '答题练习';
+          const bankText = truncate((history.bankNames || []).join('、') || '未知题库', 16);
+          const label = kindLabel + ' · ' + formatShortDateTime(history.endTime || history.startTime) + ' · ' +
+            bankText + ' · ' + (tab === 'favorite' ? '收藏 ' : '错题 ') + entries.length;
+          return '<option value="' + esc(history.id) + '" ' + (history.id === selectedId ? 'selected' : '') + '>' + esc(label) + '</option>';
+        }).join('')
+      : '<option value="">暂无可重做的' + (tab === 'favorite' ? '收藏题' : '错题') + '记录</option>';
+
+    return '<section class="card history-redo-card">' +
+      '<div class="redo-card-head">' +
+        '<div class="redo-card-copy">' +
+          '<div class="eyebrow">By Session</div>' +
+          '<h2>按练习记录重做</h2>' +
+          '<p>选择某一次练习，快速重刷当次的全部错题，或重刷这次练习中的收藏题。</p>' +
+        '</div>' +
+        '<div class="redo-tabs" role="tablist" aria-label="按练习记录重做类型">' +
+          '<button type="button" class="redo-tab ' + (tab === 'wrong' ? 'active' : '') + '" data-action="wrong-source-tab" data-tab="wrong" role="tab" aria-selected="' + (tab === 'wrong') + '">错题<span>' + wrongSessions.length + ' 次</span></button>' +
+          '<button type="button" class="redo-tab ' + (tab === 'favorite' ? 'active' : '') + '" data-action="wrong-source-tab" data-tab="favorite" role="tab" aria-selected="' + (tab === 'favorite') + '">收藏题<span>' + favoriteSessions.length + ' 次</span></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="redo-controls">' +
+        '<label class="redo-select-field" for="wrongReviewHistorySelect"><span>选择练习记录</span>' +
+          '<select class="select" id="wrongReviewHistorySelect" ' + (activeSessions.length ? '' : 'disabled') + '>' + options + '</select>' +
+        '</label>' +
+        '<button type="button" class="btn btn-primary" data-action="redo-history-source" ' + (activeSessions.length ? '' : 'disabled') + '>' +
+          '重刷所选' + (tab === 'favorite' ? '收藏题' : '错题') +
+        '</button>' +
+      '</div>' +
+      '<div class="redo-note">' + (tab === 'favorite'
+        ? '收藏题按当前收藏状态统计；已删除或无法加载的题目会自动跳过。'
+        : '错题按该次练习的实际作答结果统计；已删除或无法加载的题目会自动跳过。') + '</div>' +
+    '</section>';
+  }
+
   function renderWrongPage() {
     purgeExpiredWrongRecycle();
     const bankChoices = getWrongBankChoices();
@@ -5614,10 +5773,11 @@ ul, ol { margin: 0; padding: 0; }
           '<button type="button" class="btn btn-sm btn-soft" data-action="start-wrong-review">继续重做</button>' +
         '</div>'
       : '';
+    const historySourceCard = renderHistorySourceRedoCard();
 
     return '<div class="page">' +
       '<div class="page-head">' +
-        '<div><div class="eyebrow">Wrong Book</div><h1>错题本</h1><p>按做错日期、题库和错误次数筛选；支持斩题、24 小时回收站和 Word 导出。</p></div>' +
+        '<div><div class="eyebrow">Wrong Book</div><h1>错题本</h1><p>按做错日期、题库和错误次数筛选；支持按练习记录重刷错题/收藏题、斩题、回收站和导出。</p></div>' +
         '<div class="page-head-actions">' +
           '<button type="button" class="btn btn-ghost" data-action="open-wrong-recycle">回收站' + (recycleCount ? '（' + recycleCount + '）' : '') + '</button>' +
           '<button type="button" class="btn btn-primary" data-action="start-wrong-review" ' + (totalWrong ? '' : 'disabled') + '>总错题重做</button>' +
@@ -5625,6 +5785,7 @@ ul, ol { margin: 0; padding: 0; }
         '</div>' +
       '</div>' +
       progressBanner +
+      historySourceCard +
       '<section class="card filter-card">' +
         '<div class="filter-grid">' +
           '<div class="filter-item"><label>做错年份</label><select class="select" data-wrong-filter="year">' + yearOptions + '</select></div>' +
@@ -6147,6 +6308,16 @@ ul, ol { margin: 0; padding: 0; }
     });
   }
 
+  async function redoSelectedHistorySource() {
+    const select = document.getElementById('wrongReviewHistorySelect');
+    const historyId = select ? select.value : '';
+    if (!historyId) {
+      toast('当前没有可重做的练习记录', 'warn');
+      return;
+    }
+    await startHistorySession(historyId, ui.reviewSource.tab === 'favorite' ? 'favorite' : 'wrong');
+  }
+
   async function startHistorySession(historyId, mode) {
     const history = getHistoryById(historyId);
     if (!history) {
@@ -6155,7 +6326,9 @@ ul, ol { margin: 0; padding: 0; }
     }
     closeModal();
     const details = (history.details || []).filter(function (detail) {
-      return mode === 'all' || !detail.isCorrect;
+      if (mode === 'all') return true;
+      if (mode === 'favorite') return isFavorite(detail.bankId, detail.questionId);
+      return !detail.isCorrect;
     });
     const entries = [];
     details.forEach(function (detail) {
@@ -6170,15 +6343,21 @@ ul, ol { margin: 0; padding: 0; }
       }
     });
     if (!entries.length) {
-      toast(mode === 'wrong' ? '本次练习没有可重做的错题' : '本次练习的题目已全部不存在', 'warn');
+      toast(mode === 'favorite'
+        ? '本次练习没有仍处于收藏状态的题目'
+        : mode === 'wrong' ? '本次练习没有可重做的错题' : '本次练习的题目已全部不存在', 'warn');
       return;
     }
+    const source = mode === 'wrong' ? 'historyWrong' : mode === 'favorite' ? 'historyFavorite' : 'history';
+    const title = mode === 'wrong' ? '历史错题专项' : mode === 'favorite' ? '历史收藏题专项' : '历史练习重做';
+    const originPage = ui.page;
     const session = createSession(entries, {
       mode: 'answer',
-      source: mode === 'wrong' ? 'historyWrong' : 'history',
-      title: mode === 'wrong' ? '历史错题专项' : '历史练习重做',
+      source: source,
+      title: title,
       order: history.order || 'original'
     });
+    session.returnPage = originPage === 'wrong' ? 'wrong' : 'practice';
     ui.practice = session;
     ui.page = 'practice';
     savePracticeRecord(session);
@@ -6186,7 +6365,10 @@ ul, ol { margin: 0; padding: 0; }
     if (entries.length < details.length) {
       toast('部分题目已不存在，已跳过。', 'warn');
     } else {
-      toast(mode === 'wrong' ? '已提取 ' + entries.length + ' 道错题开始专项练习' : '已重做 ' + entries.length + ' 道题', 'success');
+      toast(mode === 'wrong'
+        ? '已提取 ' + entries.length + ' 道错题开始专项练习'
+        : mode === 'favorite' ? '已提取 ' + entries.length + ' 道收藏题开始专项练习'
+          : '已重做 ' + entries.length + ' 道题', 'success');
     }
   }
 
